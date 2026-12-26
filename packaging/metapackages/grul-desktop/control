@@ -1,0 +1,11 @@
+Package: grul-desktop
+Version: 0.2.0
+Section: admin
+Priority: optional
+Architecture: amd64
+Depends: grul-core (>= 0.1.0), lightdm, xfce4, xfce4-terminal, thunar, network-manager
+Recommends: firefox-esr, thunderbird, vlc, mousepad, ristretto, gparted, cups,
+ virtualbox-guest-utils, open-vm-tools, qemu-guest-agent
+Description: GRUL Desktop — poste de travail complet, prêt pour VM
+ Bureau XFCE + display manager + guest agents (VirtualBox, VMware, KVM).
+ UX identique à Debian : mêmes outils, mêmes habitudes, moins de friction.

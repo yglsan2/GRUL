@@ -1,0 +1,41 @@
+# GRUL Desktop — environnement graphique complet pour l'ISO live/installable
+# Bureau XFCE (léger, idéal en VM) + display manager + applis de base
+
+# --- Bureau ---
+xfce4
+xfce4-goodies
+xfce4-terminal
+thunar
+xfce4-appmenu-plugin
+# --- Display manager + session ---
+lightdm
+lightdm-gtk-greeter
+lightdm-gtk-greeter-settings
+# --- Réseau / fichiers ---
+network-manager
+network-manager-gnome
+mousepad
+ristretto
+# --- Web / mail ---
+firefox-esr
+thunderbird
+# --- Multimédia ---
+vlc
+pavucontrol
+# --- Utilitaires ---
+gparted
+file-roller
+xarchiver
+fonts-dejavu
+# --- Impression / scan ---
+cups
+system-config-printer
+# --- Guest agents : couvre VirtualBox, VMware (KVM/QEMU) ---
+virtualbox-guest-utils
+virtualbox-guest-x11
+open-vm-tools
+open-vm-tools-desktop
+qemu-guest-agent
+spice-vdagent
+# --- Couche GRUL (binaire embarqué, voir hooks) ---
+# grul-core, grul-cli, grul-desktop installés via le dépôt APT local de l'ISO (hook chroot)

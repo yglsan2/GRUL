@@ -1,0 +1,65 @@
+#!/bin/bash
+# Hook live-build chroot — configure le desktop GRUL dans l'ISO live :
+# utilisateur live, autologin, couche GRUL embarquée (dépôt APT local + .deb),
+# services firstboot et guest agents.
+set -e
+
+export DEBIAN_FRONTEND=noninteractive
+GRUL_REPO="${GRUL_REPO:-/build/grul}"
+
+# --- Utilisateur live 'grul' avec autologin graphique ---
+if ! id grul &>/dev/null; then
+  useradd -m -s /bin/bash -G sudo,video,audio,plugdev grul
+  echo "grul:grul" | chpasswd
+fi
+# autologin lightdm sur la session live
+mkdir -p /etc/lightdm
+cat > /etc/lightdm/lightdm.conf.d/50-grul-autologin.conf <<'CONF'
+[Seat:*]
+autologin-user=grul
+autologin-user-timeout=0
+autologin-session=xfce
+user-session=xfce
+CONF
+
+# --- Dépôt APT local embarqué sur l'ISO + paquets GRUL ---
+if [[ -d "$GRUL_REPO/dist/debs" ]]; then
+  mkdir -p /opt/grul/repo
+  cp -r "$GRUL_REPO/dist/debs/." /opt/grul/repo/
+  (cd /opt/grul/repo && dpkg-scanpackages -m . > Packages 2>/dev/null || true)
+  echo "deb [trusted=yes] file:/opt/grul/repo ./" > /etc/apt/sources.list.d/grul-local.list
+  apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/grul-local.list \
+                 -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 || true
+  apt-get install -y grul-core grul-cli grul-desktop || true
+  apt-get clean
+fi
+# scripts GRUL embarqués
+mkdir -p /usr/share/grul/scripts
+cp "$GRUL_REPO"/scripts/*.sh /usr/share/grul/scripts/ 2>/dev/null || true
+
+# --- Services : firstboot GRUL + guest agents ---
+systemctl enable grul-firstboot.service 2>/dev/null || true
+systemctl enable virtualbox-guest-utils 2>/dev/null || true
+systemctl enable open-vm-tools 2>/dev/null || true
+systemctl enable qemu-guest-agent 2>/dev/null || true
+
+# --- Fond d'écran / identité GRUL ---
+mkdir -p /usr/share/backgrounds
+cat > /usr/share/backgrounds/grul-default.svg <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
+  <rect width="1920" height="1080" fill="#1b2430"/>
+  <circle cx="960" cy="500" r="180" fill="none" stroke="#4fc3f7" stroke-width="10" opacity="0.9"/>
+  <text x="960" y="560" font-family="DejaVu Sans" font-size="72" fill="#4fc3f7" text-anchor="middle" font-weight="bold">GRUL</text>
+  <text x="960" y="640" font-family="DejaVu Sans" font-size="28" fill="#b0bec5" text-anchor="middle">Debian + couche GRUL — desktop VM</text>
+</svg>
+SVG
+xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/image-path -s /usr/share/backgrounds/grul-default.svg 2>/dev/null || true
+
+# --- motd ---
+cat > /etc/motd <<'MOTD'
+
+  GRUL Desktop — Debian Stable + bureau XFCE + couche GRUL
+  Commandes :  grul doctor   sudo grul update   grul center
+
+MOTD
+echo "Hook desktop GRUL appliqué."

@@ -11,6 +11,7 @@ members = [
     "grul-benchmark",
     "grul-center",
     "grul-profile",
+    "grul-vmhost",
 ]
 
 [workspace.package]

@@ -41,6 +41,8 @@ Commandes courantes :
   grul vm compact      Alléger disque (apt, journaux, fstrim)
   grul vm clone        Préparer template golden
   grul vm export       Aide export qcow2
+  sudo grul vm create ma-vm --profile dev   Créer une VM prête (KVM/VBox/VMware)
+  grul vm list         Lister les VM de l'hôte
   grul benchmark       Mesures CPU, RAM, disque, réseau
   grul rollback        Restaurer snapshot (Btrfs)
   grul repair          Réparer apt/paquets

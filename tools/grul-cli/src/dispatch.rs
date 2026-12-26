@@ -147,6 +147,20 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
                 }
                 stub_impl("vm clean", &["apt-get", "clean"], dry_run)
             }
+            VmAction::Create { name, profile, iso, ram, disk, yes, dry_run } => {
+                let mut args: Vec<String> = vec!["create".into(), name.clone(), "--profile".into(), profile.clone()];
+                if let Some(iso) = &iso { args.push("--iso".into()); args.push(iso.clone()); }
+                if let Some(ram) = ram { args.push("--ram".into()); args.push(ram.to_string()); }
+                if let Some(disk) = disk { args.push("--disk".into()); args.push(disk.to_string()); }
+                if yes { args.push("--yes".into()); }
+                if dry_run { args.push("--dry-run".into()); }
+                let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+                exec_or_sudo("grul-vmhost", &refs)
+            }
+            VmAction::VmList => exec("grul-vmhost", &["list"]),
+            VmAction::VmStart { name } => exec_or_sudo("grul-vmhost", &["start", &name]),
+            VmAction::VmStop { name } => exec_or_sudo("grul-vmhost", &["stop", &name]),
+            VmAction::VmDelete { name } => exec_or_sudo("grul-vmhost", &["delete", &name]),
         },
 
         Commands::Repair { dry_run, vacuum_journal } => {

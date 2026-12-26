@@ -1,0 +1,19 @@
+[package]
+name = "grul-vmhost"
+description = "Création de VM GRUL prêtes à l'emploi sur l'hôte (KVM/libvirt, VirtualBox, VMware)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "grul-vmhost"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+grul-common = { path = "../grul-common" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

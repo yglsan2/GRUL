@@ -260,6 +260,30 @@ enum VmAction {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Créer une VM prête à l'emploi sur l'hôte (KVM, VirtualBox, VMware)
+    Create {
+        name: String,
+        #[arg(long, default_value = "dev")]
+        profile: String,
+        #[arg(long)]
+        iso: Option<String>,
+        #[arg(long)]
+        ram: Option<u64>,
+        #[arg(long)]
+        disk: Option<u64>,
+        #[arg(long, short = 'y')]
+        yes: bool,
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Lister les VM de l'hôte
+    VmList,
+    /// Démarrer une VM de l'hôte
+    VmStart { name: String },
+    /// Arrêter une VM de l'hôte
+    VmStop { name: String },
+    /// Supprimer une VM de l'hôte
+    VmDelete { name: String },
 }
 
 fn main() {

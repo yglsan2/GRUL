@@ -1,4 +1,5 @@
 mod apt;
+mod preview;
 mod config;
 mod os_release;
 mod release;
@@ -42,6 +43,14 @@ enum Commands {
 
     /// Actualiser les index APT uniquement (apt update)
     Refresh,
+
+    /// Aperçu détaillé de la mise à jour (simulation, aucun changement)
+    Preview {
+        #[arg(long)]
+        full: bool,
+        #[arg(long)]
+        security_only: bool,
+    },
 
     /// Mettre à jour Core + Current (+ Edge si --edge)
     Upgrade {
@@ -135,6 +144,10 @@ fn run() -> Result<(), String> {
             for line in apt::run_refresh(cli.dry_run)? {
                 println!("{line}");
             }
+        }
+
+        Some(Commands::Preview { full, security_only }) => {
+            preview::run_preview(&config, full, security_only)?;
         }
 
         Some(Commands::Upgrade {

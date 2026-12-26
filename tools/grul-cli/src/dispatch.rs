@@ -26,7 +26,13 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
             }
         },
 
-        Commands::Update { yes, dry_run } | Commands::Upgrade { yes, dry_run } => {
+        Commands::Update { yes, dry_run, preview } => {
+            if preview {
+                return exec("grul-update", &["preview"]);
+            }
+            run_full_update(yes, dry_run)
+        }
+        Commands::Upgrade { yes, dry_run } => {
             run_full_update(yes, dry_run)
         }
 

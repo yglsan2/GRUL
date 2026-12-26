@@ -62,6 +62,8 @@ enum Commands {
         yes: bool,
         #[arg(long)]
         dry_run: bool,
+        #[arg(long)]
+        preview: bool,
     },
 
     /// Alias de update — mise à niveau système

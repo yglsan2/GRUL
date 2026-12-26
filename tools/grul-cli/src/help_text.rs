@@ -114,6 +114,7 @@ fn print_update() {
   grul update              Interactive
   grul update -y           Sans confirmation
   grul update --dry-run    Simulation
+  grul update --preview    Voir ce qui sera modifié (paquets, espace, services)
 
 Équivalent : refresh + upgrade + autoremove + clean (via grul-update + apt).
 Canaux : Core (Stable) + Current (opt-in) — voir /etc/grul/channel.toml

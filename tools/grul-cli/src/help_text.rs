@@ -5,10 +5,12 @@ pub fn print_help(topic: Option<&str>) {
         None => print_general(),
         Some("doctor") => print_doctor(),
         Some("update") | Some("upgrade") => print_update(),
+        Some("release") => print_release(),
         Some("optimize") => print_optimize(),
         Some("vm") => print_vm(),
         Some("rollback") | Some("backup") | Some("restore") => print_snap(),
         Some("repair") => print_repair(),
+        Some("benchmark") => print_benchmark(),
         Some(other) => {
             println!("Commande « {other} » — voir docs/CLI.md");
             print_general();
@@ -24,22 +26,29 @@ Commandes courantes :
 
   grul doctor          Diagnostic et score santé
   grul update          Mise à jour complète (souvent le plus simple)
+  grul release         Versions de l'OS : check / upgrade (style Ubuntu)
   grul optimize        Tuning selon le profil détecté
   grul status          État mises à jour + santé
   grul info            Version et profil
   grul vm detect       Détection hyperviseur
-  grul vm optimize     Setup VM de base
+  sudo grul vm optimize  Setup VM de base
+  sudo grul vm tune      Réglages selon hyperviseur
+  grul vm compact      Alléger disque (apt, journaux, fstrim)
+  grul vm clone        Préparer template golden
+  grul vm export       Aide export qcow2
+  grul benchmark       Mesures CPU, RAM, disque, réseau
   grul rollback        Restaurer snapshot (Btrfs)
   grul repair          Réparer apt/paquets
   grul drivers         Guest agents / pilotes VM
   grul install         Installateur interactif
+  grul center          Menu GRUL Center
   grul clean           Nettoyage apt
   grul uninstall       Retirer la couche GRUL
 
   grul help <cmd>      Aide détaillée
 
 GRUL n remplace pas apt ni systemd — il les regroupe.
-Cahier des charges : docs/CAHIER-DES-CHARGES.md
+Docs : docs/commands/README.md
 "#
     );
 }
@@ -53,6 +62,21 @@ fn print_doctor() {
   grul doctor vm-setup     Configuration VM (sudo)
 
 Analyse : disque, RAM, profil, mises à jour, guest agent, timer sécurité.
+"#
+    );
+}
+
+fn print_release() {
+    println!(
+        r#"grul release — versions du système (style Ubuntu)
+
+  grul release              Voir la version actuelle + la suivante proposée
+  grul release check        Idem (grul-update os-check)
+  sudo grul release upgrade  Monter à la version Debian suivante
+  sudo grul release upgrade --dry-run   Simulation
+
+Passage bookworm → trixie → forky : réécrit les sources APT,
+apt update + full-upgrade + autoremove, puis redémarrage conseillé.
 "#
     );
 }
@@ -90,9 +114,12 @@ fn print_vm() {
 
   grul vm detect           Hyperviseur + profil suggéré
   sudo grul vm optimize    Profil vm-minimal + guest agent + sécurité auto
+  sudo grul vm tune        Réglages KVM / VMware / VirtualBox / Hyper-V
+  sudo grul vm compact     Nettoyage disque dans la VM
+  sudo grul vm clone       Template pour clonage (cloud-init, machine-id)
+  grul vm export           Instructions export disque
   grul vm clean            Nettoyage (apt clean)
 
-Prévu v0.5 : compact, clone, export
 Guide : docs/VM.md
 "#
     );
@@ -111,15 +138,28 @@ Désactivé par défaut sur VMs (canal Core only). Activer : grul-snap enable
     );
 }
 
+fn print_benchmark() {
+    println!(
+        r#"grul benchmark — mesures performance
+
+  grul benchmark           Mesures complètes (~1 s)
+  grul benchmark --quick   Version courte
+  grul benchmark --json    Sortie JSON (scripts)
+
+Mesure : CPU (score relatif), RAM, disque /tmp, ping, temps de boot systemd.
+"#
+    );
+}
+
 fn print_repair() {
     println!(
         r#"grul repair — réparation système
 
-  sudo grul repair              dpkg + apt -f + apt check + reset-failed
+  sudo grul repair              dpkg + apt -f + apt check + grub + reset-failed
   sudo grul repair --vacuum-journal
   sudo grul repair --dry-run
 
-Prévu v0.4+ : grub, permissions
+Prévu : permissions fichiers
 "#
     );
 }

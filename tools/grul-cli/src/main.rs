@@ -21,6 +21,14 @@ struct Cli {
 }
 
 #[derive(Subcommand)]
+pub enum ReleaseAction {
+    /// Voir la version actuelle et la suivante proposée
+    Check,
+    /// Passer à la version Debian suivante (sources APT + full-upgrade)
+    Upgrade,
+}
+
+#[derive(Subcommand)]
 enum Commands {
     /// Diagnostic système, score /100, recommandations
     Doctor {
@@ -38,6 +46,16 @@ enum Commands {
 
     /// Alias de update — mise à niveau système
     Upgrade {
+        #[arg(long, short = 'y')]
+        yes: bool,
+        #[arg(long)]
+        dry_run: bool,
+    },
+
+    /// Versions de l/OS : check (version suivante) et upgrade (style Ubuntu)
+    Release {
+        #[command(subcommand)]
+        action: Option<ReleaseAction>,
         #[arg(long, short = 'y')]
         yes: bool,
         #[arg(long)]
@@ -79,7 +97,12 @@ enum Commands {
     },
 
     /// Mesures performance (CPU, RAM, disque, réseau)
-    Benchmark,
+    Benchmark {
+        #[arg(long)]
+        json: bool,
+        #[arg(long)]
+        quick: bool,
+    },
 
     /// Snapshots et sauvegarde
     Backup {
@@ -122,6 +145,9 @@ enum Commands {
     /// Désinstallation propre de la couche GRUL
     Uninstall,
 
+    /// Menu interactif GRUL Center
+    Center,
+
     /// Installation interactive GRUL sur Debian (v0.2)
     Install,
 
@@ -161,12 +187,26 @@ enum VmAction {
         #[arg(long, short = 'y')]
         yes: bool,
     },
-    /// Réduit l'empreinte disque (v0.5)
-    Compact,
-    /// Prépare un clone/template (v0.5)
-    Clone,
-    /// Export image (v0.5)
-    Export,
+    /// Réglages hyperviseur (KVM, VMware, VirtualBox, Hyper-V)
+    Tune {
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Réduit l'empreinte disque dans la VM
+    Compact {
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Prépare un template golden pour clonage
+    Clone {
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Aide export image disque
+    Export {
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Nettoyage spécifique VM
     Clean {
         #[arg(long)]

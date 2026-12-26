@@ -8,9 +8,19 @@ members = [
     "grul-update",
     "grul-snap",
     "grul-doctor",
+    "grul-benchmark",
+    "grul-center",
 ]
 
 [workspace.package]
 edition = "2021"
 license = "GPL-3.0-or-later"
 version = "0.1.0"
+
+# Profil release : binaires légers et rapides (taille ↓, vitesse ↑)
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

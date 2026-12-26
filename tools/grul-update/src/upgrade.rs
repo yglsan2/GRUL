@@ -73,7 +73,7 @@ pub fn run_upgrade_flow(
             .unwrap_or(0);
         if current_count > 0 {
             println!("Étape 2b — Snapshot optionnel (grul-snap)…");
-            for line in snap_hook::maybe_snapshot_before_upgrade(
+            for line in crate::snap_hook::maybe_snapshot_before_upgrade(
                 config.update.snapshot_before_current,
                 current_count > 0,
                 opts.dry_run,

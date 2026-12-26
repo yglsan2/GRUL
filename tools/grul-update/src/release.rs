@@ -35,7 +35,7 @@ pub fn run_release_check() -> Result<(), String> {
 
 pub fn run_release_upgrade(dry_run: bool, yes: bool) -> Result<(), String> {
     let pending = read_pending_release().ok_or_else(|| {
-        "Aucune version GRUL en attente. Lancez d'abord : grul-update release-check".into()
+        String::from("Aucune version GRUL en attente. Lancez d'abord : grul-update release-check")
     })?;
 
     let current = read_release_version().unwrap_or_else(|| "?".into());

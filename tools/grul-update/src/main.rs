@@ -1,5 +1,6 @@
 mod apt;
 mod config;
+mod os_release;
 mod release;
 mod snap_hook;
 mod status;
@@ -68,6 +69,12 @@ enum Commands {
 
     /// Mettre à niveau vers une nouvelle version GRUL (do-release-upgrade)
     ReleaseUpgrade,
+
+    /// Vérifier la version de l/OS et la suivante proposée (style Ubuntu)
+    OsCheck,
+
+    /// Passer à la version Debian suivante : sources APT + full-upgrade
+    OsUpgrade,
 }
 
 #[derive(Subcommand)]
@@ -156,6 +163,14 @@ fn run() -> Result<(), String> {
 
         Some(Commands::ReleaseUpgrade) => {
             release::run_release_upgrade(cli.dry_run, cli.yes)?;
+        }
+
+        Some(Commands::OsCheck) => {
+            os_release::run_os_check()?;
+        }
+
+        Some(Commands::OsUpgrade) => {
+            os_release::run_os_upgrade(cli.dry_run, cli.yes)?;
         }
     }
 

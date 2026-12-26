@@ -2,7 +2,7 @@
 
 use crate::help_text;
 use crate::info;
-use crate::{Commands, DoctorAction, DriversAction, VmAction};
+use crate::{Commands, DoctorAction, DriversAction, ReleaseAction, VmAction};
 use std::process::{Command, ExitStatus};
 
 pub fn run_command(cmd: Commands) -> Result<(), String> {
@@ -35,6 +35,17 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
             exec_or_sudo("grul-tune", &args)
         }
 
+        Commands::Release { action, yes, dry_run } => {
+            let (sub, sudo) = match action {
+                None | Some(ReleaseAction::Check) => ("os-check", false),
+                Some(ReleaseAction::Upgrade) => ("os-upgrade", true),
+            };
+            let mut args = vec![sub];
+            if dry_run { args.push("--dry-run"); }
+            if yes { args.push("--yes"); }
+            if sudo { exec_or_sudo("grul-update", &args) } else { exec("grul-update", &args) }
+        }
+
         Commands::Status => {
             exec("grul-update", &["status"])?;
             println!();
@@ -63,9 +74,34 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
                 }
                 exec_or_sudo("grul-doctor", &args)
             }
-            VmAction::Compact => stub("vm compact", "v0.5", "grul vm compact — réduction image disque"),
-            VmAction::Clone => stub("vm clone", "v0.5", "préparation template golden"),
-            VmAction::Export => stub("vm export", "v0.5", "export qcow2/raw"),
+            VmAction::Tune { dry_run } => {
+                let mut args = vec!["vm-tune"];
+                if dry_run {
+                    args.push("--dry-run");
+                }
+                exec_or_sudo("grul-doctor", &args)
+            }
+            VmAction::Compact { dry_run } => {
+                let mut args = vec!["vm-compact"];
+                if dry_run {
+                    args.push("--dry-run");
+                }
+                exec_or_sudo("grul-doctor", &args)
+            }
+            VmAction::Clone { dry_run } => {
+                let mut args = vec!["vm-clone"];
+                if dry_run {
+                    args.push("--dry-run");
+                }
+                exec_or_sudo("grul-doctor", &args)
+            }
+            VmAction::Export { dry_run } => {
+                let mut args = vec!["vm-export"];
+                if dry_run {
+                    args.push("--dry-run");
+                }
+                exec_or_sudo("grul-doctor", &args)
+            }
             VmAction::Clean { dry_run } => {
                 if dry_run {
                     println!("[dry-run] grul clean — apt clean, journal vacuum");
@@ -85,7 +121,16 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
             exec_or_sudo("grul-doctor", &args)
         }
 
-        Commands::Benchmark => stub("benchmark", "v0.4", "grul benchmark — CPU, RAM, SSD, boot time"),
+        Commands::Benchmark { json, quick } => {
+            let mut args = Vec::new();
+            if json {
+                args.push("--json");
+            }
+            if quick {
+                args.push("--quick");
+            }
+            exec("grul-benchmark", &args)
+        }
 
         Commands::Backup { dry_run } => {
             let mut args = vec!["create", "--reason", "manual-backup"];
@@ -128,7 +173,7 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
             Some(DriversAction::Install { yes: _ }) => exec_or_sudo("grul-doctor", &["drivers", "install"]),
         }
 
-        Commands::Security => exec("grul-update", &["upgrade", "--security-only", "--dry-run"]),
+        Commands::Security => exec("grul-doctor", &["security"]),
 
         Commands::Logs => {
             exec("journalctl", &["-p", "err", "-b", "--no-pager", "-n", "30"])
@@ -152,6 +197,8 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
         }
 
         Commands::Uninstall => exec("grul-doctor", &["uninstall-guide"]),
+
+        Commands::Center => exec("grul-center", &[]),
 
         Commands::Install => run_install_script(),
 
@@ -221,7 +268,7 @@ fn exec(cmd: &str, args: &[&str]) -> Result<(), String> {
 
 fn exec_or_sudo(cmd: &str, args: &[&str]) -> Result<(), String> {
     let status = Command::new(cmd).args(args).status();
-    if map_status(cmd, status.clone()).is_err() {
+    if map_status(cmd, status).is_err() {
         // Retry with sudo if permission denied pattern
         let mut sudo_args = vec![cmd];
         sudo_args.extend(args.iter().copied());

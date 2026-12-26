@@ -46,7 +46,7 @@ systemctl disable --now grul-update-security.timer 2>/dev/null || true
 systemctl disable grul-firstboot.service 2>/dev/null || true
 
 echo "==> Suppression binaires"
-for bin in grul-detect grul-tune grul-update grul-snap grul-doctor; do
+for bin in grul grul-detect grul-tune grul-update grul-snap grul-doctor grul-benchmark grul-center; do
   rm -f "/usr/local/bin/$bin" "/usr/bin/$bin"
 done
 
@@ -75,7 +75,7 @@ fi
 
 echo "==> Paquets .deb (si présents)"
 if command -v dpkg >/dev/null 2>&1; then
-  apt-get remove -y grul-core grul-detect grul-tune grul-update grul-doctor grul-snap 2>/dev/null || true
+  apt-get remove -y grul-core grul-cli grul-detect grul-tune grul-update grul-doctor grul-benchmark grul-center grul-snap grul-desktop grul-dev grul-server grul-vm 2>/dev/null || true
 fi
 
 echo ""

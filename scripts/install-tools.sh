@@ -24,6 +24,8 @@ install -Dm755 target/release/grul-detect /usr/local/bin/grul-detect
 install -Dm755 target/release/grul-tune /usr/local/bin/grul-tune
 install -Dm755 target/release/grul-update /usr/local/bin/grul-update
 install -Dm755 target/release/grul-doctor /usr/local/bin/grul-doctor
+install -Dm755 target/release/grul-benchmark /usr/local/bin/grul-benchmark
+install -Dm755 target/release/grul-center /usr/local/bin/grul-center
 
 if $INSTALL_SNAP; then
   install -Dm755 target/release/grul-snap /usr/local/bin/grul-snap
@@ -56,6 +58,7 @@ install -m755 "$ROOT/scripts/grul-firstboot.sh" /usr/share/grul/scripts/
 install -m755 "$ROOT/scripts/grul-install.sh" /usr/share/grul/scripts/
 install -m755 "$ROOT/scripts/uninstall-grul.sh" /usr/share/grul/scripts/
 install -m755 "$ROOT/scripts/vm-bootstrap.sh" /usr/share/grul/scripts/
+install -m755 "$ROOT/repos/scripts/use-local-repo.sh" /usr/share/grul/scripts/ 2>/dev/null || true
 
 echo "==> APT GRUL (sources + pinning)"
 install -dm755 /etc/apt/preferences.d /etc/apt/sources.list.d

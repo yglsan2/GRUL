@@ -1,0 +1,16 @@
+name: server
+description: "Serveur minimal sécurisé — SSH, pare-feu, monitoring léger"
+packages:
+  - openssh-server
+  - ufw
+  - fail2ban
+  - htop
+  - ncdu
+  - curl
+services:
+  enable:
+    - ssh
+    - ufw
+    - fail2ban
+notes:
+  - "UFW : autorisez SSH avant d'activer (ufw allow OpenSSH) pour ne pas vous couper."

@@ -29,6 +29,26 @@ pub enum ReleaseAction {
 }
 
 #[derive(Subcommand)]
+pub enum ProfileAction {
+    /// Lister les profils disponibles
+    List,
+    /// Détail d'un profil
+    Show { name: String },
+    /// Profils appliqués sur cette machine
+    Status,
+    /// Retirer un profil appliqué
+    Remove { name: String },
+}
+
+#[derive(Subcommand)]
+pub enum ConfigAction {
+    /// Exporter la configuration actuelle en YAML
+    Export { file: String },
+    /// Appliquer un fichier de configuration YAML
+    Apply { file: String },
+}
+
+#[derive(Subcommand)]
 enum Commands {
     /// Diagnostic système, score /100, recommandations
     Doctor {
@@ -60,6 +80,27 @@ enum Commands {
         yes: bool,
         #[arg(long)]
         dry_run: bool,
+    },
+
+    /// Installer un profil d'environnement (dev, dev-python, devops, server…)
+    Setup {
+        profile: String,
+        #[arg(long, short = 'y')]
+        yes: bool,
+        #[arg(long)]
+        dry_run: bool,
+    },
+
+    /// Gérer les profils appliqués (list, show, status, remove)
+    Profile {
+        #[command(subcommand)]
+        action: Option<ProfileAction>,
+    },
+
+    /// Exporter / appliquer une configuration reproductible (YAML)
+    Config {
+        #[command(subcommand)]
+        action: ConfigAction,
     },
 
     /// Optimisation automatique selon le matériel

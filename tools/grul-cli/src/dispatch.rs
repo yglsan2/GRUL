@@ -2,7 +2,7 @@
 
 use crate::help_text;
 use crate::info;
-use crate::{Commands, DoctorAction, DriversAction, ReleaseAction, VmAction};
+use crate::{Commands, ConfigAction, DoctorAction, DriversAction, ProfileAction, ReleaseAction, VmAction};
 use std::process::{Command, ExitStatus};
 
 pub fn run_command(cmd: Commands) -> Result<(), String> {
@@ -44,6 +44,32 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
             if dry_run { args.push("--dry-run"); }
             if yes { args.push("--yes"); }
             if sudo { exec_or_sudo("grul-update", &args) } else { exec("grul-update", &args) }
+        }
+
+        Commands::Setup { profile, yes, dry_run } => {
+            let mut args = vec!["apply", &profile];
+            if yes { args.push("--yes"); }
+            if dry_run { args.push("--dry-run"); }
+            exec_or_sudo("grul-profile", &args)
+        }
+
+        Commands::Profile { action } => {
+            let is_remove = matches!(action, Some(ProfileAction::Remove { .. }));
+            let args: Vec<String> = match &action {
+                None | Some(ProfileAction::List) => vec!["list".into()],
+                Some(ProfileAction::Show { name }) => vec!["show".into(), name.clone()],
+                Some(ProfileAction::Status) => vec!["status".into()],
+                Some(ProfileAction::Remove { name }) => vec!["remove".into(), name.clone()],
+            };
+            let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+            if is_remove { exec_or_sudo("grul-profile", &refs) } else { exec("grul-profile", &refs) }
+        }
+
+        Commands::Config { action } => {
+            match action {
+                ConfigAction::Export { file } => exec("grul-profile", &["export", &file]),
+                ConfigAction::Apply { file } => exec_or_sudo("grul-profile", &["apply-config", &file]),
+            }
         }
 
         Commands::Status => {

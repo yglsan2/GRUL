@@ -1,0 +1,12 @@
+name: dev-java
+description: "Développement Java — JDK, Maven, Gradle"
+packages:
+  - default-jdk
+  - maven
+  - gradle
+  - git
+  - curl
+services:
+  enable: []
+notes:
+  - "Vérifiez la version du JDK : java -version."

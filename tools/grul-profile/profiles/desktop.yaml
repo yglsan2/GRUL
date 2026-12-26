@@ -1,0 +1,16 @@
+name: desktop
+description: "Poste de travail complet — bureau XFCE, Firefox, bureautique"
+packages:
+  - xfce4
+  - lightdm
+  - firefox-esr
+  - libreoffice
+  - vlc
+  - thunderbird
+  - network-manager
+services:
+  enable:
+    - lightdm
+    - network-manager
+notes:
+  - "Bureau XFCE complet, prêt à l'emploi."

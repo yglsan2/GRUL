@@ -6,6 +6,7 @@ pub fn print_help(topic: Option<&str>) {
         Some("doctor") => print_doctor(),
         Some("update") | Some("upgrade") => print_update(),
         Some("release") => print_release(),
+        Some("setup") | Some("profile") | Some("config") => print_profile(),
         Some("optimize") => print_optimize(),
         Some("vm") => print_vm(),
         Some("rollback") | Some("backup") | Some("restore") => print_snap(),
@@ -27,6 +28,10 @@ Commandes courantes :
   grul doctor          Diagnostic et score santé
   grul update          Mise à jour complète (souvent le plus simple)
   grul release         Versions de l'OS : check / upgrade (style Ubuntu)
+  sudo grul setup dev  Installer un profil d'environnement (dev, devops, server…)
+  grul profile list    Profils disponibles / appliqués / supprimer
+  grul config export f.yaml   Exporter la config (reproductible)
+  sudo grul config apply f.yaml  Appliquer une config exportée
   grul optimize        Tuning selon le profil détecté
   grul status          État mises à jour + santé
   grul info            Version et profil
@@ -62,6 +67,26 @@ fn print_doctor() {
   grul doctor vm-setup     Configuration VM (sudo)
 
 Analyse : disque, RAM, profil, mises à jour, guest agent, timer sécurité.
+"#
+    );
+}
+
+fn print_profile() {
+    println!(
+        r#"grul setup / profile / config — environnements reproductibles
+
+  grul profile list                 Profils disponibles
+  grul profile show dev-python      Détail d'un profil
+  sudo grul setup dev -y            Installer un profil (sans confirmation)
+  sudo grul setup dev --dry-run     Simulation
+  grul profile status               Profils appliqués sur cette machine
+  sudo grul profile remove dev      Retirer un profil (paquets + services)
+  grul config export ma-conf.yaml   Exporter la config actuelle
+  sudo grul config apply ma-conf.yaml  Recréer l'environnement ailleurs
+
+Profils embarqués : dev, dev-python, dev-web, dev-java, devops, server, minimal, desktop.
+Un profil = paquets APT + services + notes. L'état est enregistré dans
+/var/lib/grul/profiles/ pour permettre un retrait propre.
 "#
     );
 }

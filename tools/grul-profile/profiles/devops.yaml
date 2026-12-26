@@ -1,0 +1,16 @@
+name: devops
+description: "DevOps — Ansible, Terraform, Docker, kubectl, cloud CLIs"
+packages:
+  - ansible
+  - terraform
+  - docker.io
+  - kubectl
+  - awscli
+  - git
+  - jq
+  - curl
+services:
+  enable:
+    - docker
+notes:
+  - "kubectl/terraform via APT ; pour les dernières versions, voir le canal Current."

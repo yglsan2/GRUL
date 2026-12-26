@@ -1,0 +1,11 @@
+name: dev-web
+description: "Développement web — Node.js, npm, pnpm, outils front"
+packages:
+  - nodejs
+  - npm
+  - pnpm
+  - chromium
+services:
+  enable: []
+notes:
+  - "Node récent : activer le canal GRUL Current (voir /etc/grul/channel.toml)."

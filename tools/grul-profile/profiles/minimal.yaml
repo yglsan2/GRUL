@@ -1,0 +1,11 @@
+name: minimal
+description: "Système allégé — outils strictement nécessaires"
+packages:
+  - sudo
+  - curl
+  - vim
+  - htop
+services:
+  enable: []
+notes:
+  - "Parfait pour une VM de test légère."

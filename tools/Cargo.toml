@@ -10,6 +10,7 @@ members = [
     "grul-doctor",
     "grul-benchmark",
     "grul-center",
+    "grul-profile",
 ]
 
 [workspace.package]

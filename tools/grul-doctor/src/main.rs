@@ -1,4 +1,5 @@
 mod drivers;
+mod explain;
 mod fix;
 mod hypervisor_tune;
 mod repair;
@@ -12,7 +13,7 @@ use drivers::{run_install, DriverInstallOptions};
 use fix::run_fix;
 use hypervisor_tune::{run_hypervisor_tune, HypervisorTuneOptions};
 use repair::{run_repair, RepairOptions};
-use report::{print_report, run_full_report, run_quick_report};
+use report::{print_report, report_json, run_full_report, run_quick_report};
 use security::{print_security_report, run_security_report};
 use vm_setup::{run_vm_setup, VmSetupOptions};
 use vm_tools::{run_clone_prep, run_compact, run_export, VmToolOptions};
@@ -29,6 +30,10 @@ struct Cli {
 
     #[arg(long, global = true)]
     dry_run: bool,
+
+    /// Sortie JSON (supervision / integration pro)
+    #[arg(long, global = true)]
+    json: bool,
 }
 
 #[derive(Subcommand)]
@@ -103,8 +108,13 @@ fn run() -> Result<(), String> {
 
     match cli.command {
         None | Some(Commands::Full) => {
-            print_report(&run_full_report());
-            print_footer();
+            let report = run_full_report();
+            if cli.json {
+                println!("{}", report_json(&report));
+            } else {
+                print_report(&report);
+                print_footer();
+            }
         }
         Some(Commands::Quick) => {
             print_report(&run_quick_report());

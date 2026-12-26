@@ -217,6 +217,11 @@ enum DoctorAction {
         #[arg(long, short = 'y')]
         yes: bool,
     },
+    /// Explique chaque alerte et applique les corrections sûres
+    Fix {
+        #[arg(long, short = 'y')]
+        yes: bool,
+    },
 }
 
 #[derive(Subcommand)]

@@ -65,6 +65,7 @@ fn print_doctor() {
   grul doctor              Rapport complet + score
   grul doctor quick        Vérification rapide
   grul doctor vm-setup     Configuration VM (sudo)
+  sudo grul doctor fix     Explique chaque alerte et corrige (sûr, confirmé)
 
 Analyse : disque, RAM, profil, mises à jour, guest agent, timer sécurité.
 "#

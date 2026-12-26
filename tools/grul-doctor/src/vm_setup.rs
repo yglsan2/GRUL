@@ -54,6 +54,16 @@ pub fn run_vm_setup(opts: &VmSetupOptions) -> Result<Vec<String>, String> {
         actions.extend(driver_lines);
     }
 
+    // Réglages hyperviseur (KVM, VMware, VirtualBox, Hyper-V)
+    if opts.dry_run {
+        actions.push("[dry-run] grul-doctor vm-tune".into());
+    } else {
+        let tune_lines = crate::hypervisor_tune::run_hypervisor_tune(
+            &crate::hypervisor_tune::HypervisorTuneOptions { dry_run: false },
+        )?;
+        actions.extend(tune_lines);
+    }
+
     // cloud-init usually preinstalled on cloud images
     if !vm.cloud_init && matches!(vm.kind, VirtKind::Amazon | VirtKind::Google | VirtKind::Microsoft) {
         if opts.dry_run {

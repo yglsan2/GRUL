@@ -17,6 +17,13 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
                 }
                 exec("grul-doctor", &args)
             }
+            Some(DoctorAction::Fix { yes }) => {
+                let mut args = vec!["fix"];
+                if yes {
+                    args.push("--yes");
+                }
+                exec_or_sudo("grul-doctor", &args)
+            }
         },
 
         Commands::Update { yes, dry_run } | Commands::Upgrade { yes, dry_run } => {

@@ -41,6 +41,14 @@ pub enum ProfileAction {
 }
 
 #[derive(Subcommand)]
+pub enum HistoryAction {
+    /// Voir l'entrée n° N
+    Show { n: usize },
+    /// Annuler l'entrée n° N (si une commande d'undo est connue)
+    Undo { n: usize },
+}
+
+#[derive(Subcommand)]
 pub enum ConfigAction {
     /// Exporter la configuration actuelle en YAML
     Export { file: String },
@@ -193,6 +201,12 @@ enum Commands {
 
     /// Installation interactive GRUL sur Debian (v0.2)
     Install,
+
+    /// Historique des modifications GRUL (list / show N / undo N)
+    History {
+        #[command(subcommand)]
+        action: Option<HistoryAction>,
+    },
 
     /// Aide détaillée par commande
     Help {

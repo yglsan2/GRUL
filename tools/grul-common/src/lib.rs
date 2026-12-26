@@ -1,6 +1,8 @@
 //! Types et chargement de profils partagés entre outils GRUL.
 
 pub mod drivers;
+pub mod history;
+pub mod hypervisor;
 pub mod vm;
 
 use serde::{Deserialize, Serialize};

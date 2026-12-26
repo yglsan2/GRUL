@@ -2,7 +2,7 @@
 
 use crate::help_text;
 use crate::info;
-use crate::{Commands, ConfigAction, DoctorAction, DriversAction, ProfileAction, ReleaseAction, VmAction};
+use crate::{Commands, ConfigAction, DoctorAction, DriversAction, HistoryAction, ProfileAction, ReleaseAction, VmAction};
 use std::process::{Command, ExitStatus};
 
 pub fn run_command(cmd: Commands) -> Result<(), String> {
@@ -46,6 +46,18 @@ pub fn run_command(cmd: Commands) -> Result<(), String> {
                 args.push("--yes");
             }
             exec_or_sudo("grul-tune", &args)
+        }
+
+        Commands::History { action } => {
+            let is_undo = matches!(action, Some(HistoryAction::Undo { .. }));
+            let r = run_history(action);
+            if is_undo {
+                // undo peut nécessiter root : on avertit
+                if r.is_err() {
+                    eprintln!("Si l'annulation échoue pour cause de droits : relancez avec sudo.");
+                }
+            }
+            r
         }
 
         Commands::Release { action, yes, dry_run } => {
@@ -287,6 +299,57 @@ fn run_install_script() -> Result<(), String> {
     }
 
     Err("grul-install.sh introuvable — installez grul-core ou clonez le dépôt GRUL".into())
+}
+
+fn run_history(action: Option<HistoryAction>) -> Result<(), String> {
+    let entries = grul_common::history::read_all();
+    if entries.is_empty() {
+        println!("Aucune modification journalisée pour l'instant.");
+        return Ok(());
+    }
+    match action {
+        None => {
+            println!("Historique GRUL ({} entrée(s)) :", entries.len());
+            for (i, e) in entries.iter().enumerate().rev().take(20) {
+                println!("  {:>3}. [{}] {} — {}", entries.len() - i, e.ts, e.action, e.detail);
+            }
+            println!("\nDétail : grul history show <n>   Annuler : sudo grul history undo <n>");
+            Ok(())
+        }
+        Some(HistoryAction::Show { n }) => {
+            let idx = entries.len().checked_sub(n).ok_or("Numéro invalide.")?;
+            let e = &entries[idx];
+            println!("Entrée n°{n} — [{}] {}", e.ts, e.action);
+            println!("  Détail : {}", e.detail);
+            match &e.undo {
+                Some(u) => println!("  Annulation possible : {u}"),
+                None => println!("  Pas d'annulation automatique connue."),
+            }
+            Ok(())
+        }
+        Some(HistoryAction::Undo { n }) => {
+            let idx = entries.len().checked_sub(n).ok_or("Numéro invalide.")?;
+            let e = &entries[idx];
+            match &e.undo {
+                Some(u) => {
+                    println!("Annulation de « {} » : {}", e.action, u);
+                    let parts: Vec<&str> = u.split_whitespace().collect();
+                    if parts.len() < 2 {
+                        return Err("Commande d'annulation invalide.".into());
+                    }
+                    let status = std::process::Command::new(parts[0]).args(&parts[1..]).status().map_err(|e| e.to_string())?;
+                    if status.success() {
+                        grul_common::history::log("history-undo", &format!("undo de l'entrée #{n} ({})", e.action), None);
+                        println!("✓ Annulation effectuée.");
+                        Ok(())
+                    } else {
+                        Err("La commande d'annulation a échoué.".into())
+                    }
+                }
+                None => Err(format!("L'entrée #{n} ({}) n'a pas d'annulation automatique connue.", e.action)),
+            }
+        }
+    }
 }
 
 fn run_full_update(yes: bool, dry_run: bool) -> Result<(), String> {

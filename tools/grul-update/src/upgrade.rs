@@ -98,6 +98,7 @@ pub fn run_upgrade_flow(
     }
 
     if !opts.dry_run {
+        grul_common::history::log("update", &format!("{} paquet(s) mis à jour", summary.total()), Some("sudo grul rollback  # si snapshot Btrfs actif"));
         println!("\n✓ Mise à jour GRUL terminée.");
         if config.channel.edge_enabled {
             println!("Canal Edge actif — vérifiez les outils dev avec : grul-update status");

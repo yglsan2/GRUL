@@ -246,6 +246,7 @@ fn run() -> Result<(), String> {
                 };
                 let json = serde_json_lite(&rec);
                 fs::write(state_file(&p.name), json).map_err(|e| e.to_string())?;
+                grul_common::history::log("profile-apply", &format!("profil {} ({} paquets)", p.name, p.packages.len()), Some(&format!("sudo grul profile remove {}", p.name)));
                 println!("✓ Profil « {} » appliqué et enregistré. Retrait : sudo grul profile remove {}", p.name, p.name);
             } else {
                 println!("[dry-run] Aucune modification.");
@@ -288,6 +289,7 @@ fn run() -> Result<(), String> {
             }
             if !cli.dry_run {
                 fs::remove_file(&f).ok();
+                grul_common::history::log("profile-remove", &format!("profil {} retiré ({} paquets)", rec.profile, rec.packages.len()), Some(&format!("sudo grul setup {}", rec.profile)));
                 println!("✓ Profil « {} » retiré.", rec.profile);
             }
             Ok(())
@@ -367,6 +369,7 @@ fn run() -> Result<(), String> {
                         applied_at: now(),
                     };
                     fs::write(state_file(&p.name), serde_json_lite(&rec)).ok();
+                    grul_common::history::log("profile-apply", &format!("profil {} via config apply", p.name), Some(&format!("sudo grul profile remove {}", p.name)));
                 }
             }
             println!("✓ Configuration appliquée.");

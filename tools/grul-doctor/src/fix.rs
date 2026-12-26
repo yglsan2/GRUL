@@ -81,6 +81,7 @@ pub fn run_fix(report: &DoctorReport, yes: bool, dry_run: bool) -> Result<(), St
         }
     }
 
+    let applied_count = applicable.len();
     for f in applicable {
         println!("\n→ {}{}", if f.sudo { "sudo " } else { "" }, f.command.join(" "));
         let prog = if f.sudo { "sudo" } else { &f.command[0] };
@@ -90,6 +91,7 @@ pub fn run_fix(report: &DoctorReport, yes: bool, dry_run: bool) -> Result<(), St
             eprintln!("  ⚠ échec : {}", String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or(""));
         }
     }
+    grul_common::history::log("doctor-fix", &format!("{applied_count} correction(s) appliquée(s)"), None);
     println!("\n✓ Corrections appliquées. Relancez `grul doctor` pour vérifier.");
     Ok(())
 }

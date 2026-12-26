@@ -150,6 +150,7 @@ pub fn run_os_upgrade(dry_run: bool, yes: bool) -> Result<(), String> {
         println!("[dry-run] Aucune modification effectuée. Relancez sans --dry-run pour appliquer.");
     } else {
         println!();
+        grul_common::history::log("os-upgrade", &format!("Debian {codename} → {next}"), Some("sudo grul rollback  # si snapshot Btrfs actif"));
         println!("✓ Montée de version vers Debian {next} terminée. Redémarrez : sudo reboot");
     }
     Ok(())

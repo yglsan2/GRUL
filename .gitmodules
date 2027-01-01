@@ -1,0 +1,6 @@
+[submodule "grulphone/vendor/Kdenza"]
+	path = grulphone/vendor/Kdenza
+	url = https://github.com/yglsan2/Kdenza
+[submodule "grulphone/vendor/RadioR-veil"]
+	path = grulphone/vendor/RadioR-veil
+	url = https://github.com/yglsan2/RadioR-veil

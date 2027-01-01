@@ -1,0 +1,23 @@
+[package]
+name = "grulcore"
+version = "0.1.0"
+edition = "2021"
+description = "Cœur natif Rust de Grulphone : hasard sécurisé, audit de permissions, règles de pare-feu (JNI)."
+
+[lib]
+name = "grulcore"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21"
+rand = "0.8"
+sha2 = "0.10"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,28 @@
+name: grulphone
+description: "Grulphone — lanceur Android rapide, Debian-like, avec cœur Rust/Go. Embarque Kdenza (agenda) et RadioR-veil (radio-réveil)."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # --- Canal natif / permissions / état ---
+  permission_handler: ^12.0.1
+  intl: ^0.20.2
+  shared_preferences: ^2.5.3
+  device_info_plus: ^12.2.0
+  package_info_plus: ^9.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

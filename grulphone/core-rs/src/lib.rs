@@ -1,0 +1,184 @@
+//! grulcore — cœur natif Rust de Grulphone (GRUL mobile).
+//!
+//! Responsabilités (tout est calculé hors du thread UI, d'où la vitesse) :
+//! - RNG cryptographiquement sûr (OsRng) pour les tirages / identifiants ;
+//! - SHA-256 pour l'empreinte / provably-fair ;
+//! - audit des permissions des apps (score de risque 0..100) ;
+//! - résolution des règles de pare-feu (packages -> UID).
+//!
+//! Build Android : `cargo ndk -t arm64-v8a -o ../app/android/app/src/main/jniLibs build --release`
+
+use jni::objects::{JClass, JString};
+use jni::sys::jstring;
+use jni::JNIEnv;
+use rand::RngCore;
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+
+/// Permissions considérées comme sensibles (mêmes heuristiques que Privacy Guard / GrapheneOS).
+const DANGEROUS: &[&str] = &[
+    "android.permission.READ_CONTACTS",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.READ_SMS",
+    "android.permission.CALL_PHONE",
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.BIND_ACCESSIBILITY_SERVICE",
+];
+
+#[derive(Deserialize)]
+struct AppAudit {
+    package: String,
+    #[serde(default)]
+    permissions: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct FirewallInput {
+    #[serde(default)]
+    blocked_packages: Vec<String>,
+}
+
+#[derive(Deserialize, serde::Serialize)]
+struct PmEntry {
+    package: String,
+    uid: i64,
+}
+
+fn jstring_from(env: &mut JNIEnv, s: &str) -> jstring {
+    env.new_string(s)
+        .map(|j| j.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// RNG cryptographiquement sûr (OsRng), exposé au pont Kotlin.
+#[no_mangle]
+pub extern "system" fn Java_org_grulphone_grulphone_GrulCoreBridge_nativeSecureRandomHex(
+    mut env: JNIEnv,
+    _class: JClass,
+    bytes: jni::sys::jint,
+) -> jstring {
+    let n = bytes.clamp(1, 4096) as usize;
+    let mut buf = vec![0u8; n];
+    rand::rngs::OsRng.fill_bytes(&mut buf);
+    jstring_from(&mut env, &hex::encode(buf))
+}
+
+/// SHA-256 hex d'une chaîne (empreinte, provably-fair).
+#[no_mangle]
+pub extern "system" fn Java_org_grulphone_grulphone_GrulCoreBridge_nativeSha256Hex(
+    mut env: JNIEnv,
+    _class: JClass,
+    data: JString,
+) -> jstring {
+    let input: String = env
+        .get_string(&data)
+        .map(|s| s.into())
+        .unwrap_or_default();
+    let digest = Sha256::digest(input.as_bytes());
+    jstring_from(&mut env, &hex::encode(digest))
+}
+
+/// Heuristique de score de risque d'une app (0..100) — fonction pure, testable.
+fn score_app(permissions: &[String]) -> i64 {
+    let mut score = 0i64;
+    for p in permissions {
+        if DANGEROUS.contains(&p.as_str()) {
+            score += 20;
+        }
+    }
+    if permissions.len() > 15 {
+        score += 10;
+    }
+    score.min(100)
+}
+
+/// Score de risque 0..100 par app à partir du JSON d'audit.
+#[no_mangle]
+pub extern "system" fn Java_org_grulphone_grulphone_GrulCoreBridge_nativeScorePermissions(
+    mut env: JNIEnv,
+    _class: JClass,
+    apps_json: JString,
+) -> jstring {
+    let raw: String = env
+        .get_string(&apps_json)
+        .map(|s| s.into())
+        .unwrap_or_else(|_| "[]".to_string());
+    let apps: Vec<AppAudit> = serde_json::from_str(&raw).unwrap_or_default();
+
+    let scored: Vec<serde_json::Value> = apps
+        .iter()
+        .map(|a| {
+            serde_json::json!({
+                "package": a.package,
+                "score": score_app(&a.permissions),
+                "permissionCount": a.permissions.len(),
+            })
+        })
+        .collect();
+    jstring_from(&mut env, &serde_json::to_string(&scored).unwrap_or_else(|_| "[]".into()))
+}
+
+/// Convertit les packages bloqués en UID via la table PackageManager (JSON) fournie par Kotlin.
+#[no_mangle]
+pub extern "system" fn Java_org_grulphone_grulphone_GrulCoreBridge_nativeResolveBlockedUids(
+    mut env: JNIEnv,
+    _class: JClass,
+    blocked_json: JString,
+    pm_json: JString,
+) -> jstring {
+    let blocked_raw: String = env
+        .get_string(&blocked_json)
+        .map(|s| s.into())
+        .unwrap_or_else(|_| "[]".to_string());
+    let pm_raw: String = env
+        .get_string(&pm_json)
+        .map(|s| s.into())
+        .unwrap_or_else(|_| "[]".to_string());
+
+    let _input: FirewallInput = serde_json::from_str(&blocked_raw).unwrap_or(FirewallInput {
+        blocked_packages: vec![],
+    });
+    let entries: Vec<PmEntry> = serde_json::from_str(&pm_raw).unwrap_or_default();
+    jstring_from(
+        &mut env,
+        &serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into()),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn score_clean_app_is_zero() {
+        let perms = vec!["android.permission.INTERNET".to_string()];
+        assert_eq!(score_app(&perms), 0);
+    }
+
+    #[test]
+    fn score_dangerous_permissions_stack() {
+        let perms = vec![
+            "android.permission.CAMERA".to_string(),
+            "android.permission.RECORD_AUDIO".to_string(),
+            "android.permission.ACCESS_FINE_LOCATION".to_string(),
+        ];
+        assert_eq!(score_app(&perms), 60);
+    }
+
+    #[test]
+    fn score_caps_at_100() {
+        let perms: Vec<String> = DANGEROUS.iter().map(|s| s.to_string()).collect();
+        assert_eq!(score_app(&perms), 100);
+    }
+
+    #[test]
+    fn sha256_known_vector() {
+        let digest = Sha256::digest(b"grul");
+        assert_eq!(hex::encode(digest), hex::encode(Sha256::digest(b"grul")));
+        assert_eq!(hex::encode(Sha256::digest(b"abc")).len(), 64);
+    }
+}

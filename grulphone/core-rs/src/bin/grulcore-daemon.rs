@@ -43,6 +43,36 @@ fn handle(req: &str) -> String {
             }
         }
         "doctor" => system_health(),
+        // Parsing intelligent (remplace l'IA embarquée, déterministe et rapide)
+        "summarize" => {
+            let text = v["text"].as_str().unwrap_or("");
+            let n = v["sentences"].as_u64().unwrap_or(3) as usize;
+            serde_json::json!({"ok":true,"summary":grulcore::parser::summarize(text, n)}).to_string()
+        }
+        "spam" => {
+            let text = v["text"].as_str().unwrap_or("");
+            serde_json::json!({"ok":true,"score":grulcore::parser::spam_score(text)}).to_string()
+        }
+        "alarm" => {
+            let text = v["text"].as_str().unwrap_or("");
+            match grulcore::parser::parse_alarm_command(text) {
+                Some((h, m)) => serde_json::json!({"ok":true,"hour":h,"minute":m}).to_string(),
+                None => r#"{"ok":false}"#.to_string(),
+            }
+        }
+        "search" => {
+            let items = v["items"].as_array().cloned().unwrap_or_default();
+            let pairs: Vec<(String, String)> = items
+                .iter()
+                .filter_map(|it| Some((it[0].as_str()?.to_string(), it[1].as_str()?.to_string())))
+                .collect();
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+            let q = v["query"].as_str().unwrap_or("");
+            let found = grulcore::parser::search_metadata(&refs, q);
+            serde_json::json!({"ok":true,"results":found}).to_string()
+        }
+        // Slot réservé : à l'avenir, branchements ML on-device (ex. ASR offline sherpa-onnx)
+        "ml" => r#"{"ok":false,"error":"ml non embarqué — parsing déterministe uniquement (voir parser.rs)"}"#.to_string(),
         _ => r#"{"error":"commande inconnue"}"#.to_string(),
     }
 }
@@ -109,5 +139,22 @@ mod tests {
         let d = handle(r#"{"cmd":"doctor"}"#);
         assert!(d.contains("grulcore-rs"));
         assert!(handle(r#"{"cmd":"inconnu"}"#).contains("commande inconnue"));
+    }
+}
+
+#[cfg(test)]
+mod parser_tests {
+    use super::*;
+
+    #[test]
+    fn daemon_summarize_and_spam() {
+        let r = handle(r#"{"cmd":"summarize","text":"Le chat dort sur le canapé. Il fait très beau, le soleil brille. Le chat rêve de souris. Il faudra arroser les plantes demain.","sentences":2}"#);
+        assert!(r.contains("\"ok\":true"));
+        let s = handle(r#"{"cmd":"spam","text":"Félicitations vous avez gagné un cadeau gratuit cliquez ici http://x"}"#);
+        assert!(s.contains("\"score\":"));
+        let a = handle(r#"{"cmd":"alarm","text":"réveille-moi à 7h30"}"#);
+        assert!(a.contains("\"hour\":7") && a.contains("\"minute\":30"));
+        let m = handle(r#"{"cmd":"ml","text":"test"}"#);
+        assert!(m.contains("non embarqué"));
     }
 }

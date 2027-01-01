@@ -9,6 +9,8 @@
 //! Build Android : `cargo ndk -t arm64-v8a -o ../app/android/app/src/main/jniLibs build --release`
 
 use std::fs;
+pub mod parser;
+
 use jni::objects::{JClass, JString};
 use jni::sys::jstring;
 use jni::JNIEnv;

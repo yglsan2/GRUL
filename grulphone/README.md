@@ -77,6 +77,18 @@ flutter build apk --release
 
 Sans le `.so` Rust, l'app retombe automatiquement sur le fallback Kotlin.
 
+## Parsing intelligent (zéro IA embarquée)
+
+Toute l'« intelligence » de Grulphone est du **parsing déterministe en Rust natif**
+(`core-rs/src/parser.rs`, exposé par `grulcore-daemon`) : résumé extractif de texte,
+score de spam SMS, parsing de commandes vocales de réveil (« réveille-moi à 7h30 »),
+recherche par métadonnées EXIF. C'est testable, instantané et sans tracking.
+
+**Compatibilité future** : la commande `ml` du daemon est un slot réservé — on pourra
+y brancher plus tard un modèle on-device (ex. ASR offline via sherpa-onnx, déjà
+embarqué dans Kdenza) pour la transcription audio / reconnaissance, sans changer
+l'architecture. Aujourd'hui : pas d'ASR ni de vision, par choix (légereté).
+
 ## Tests
 
 ```bash

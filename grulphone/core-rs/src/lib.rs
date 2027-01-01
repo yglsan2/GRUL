@@ -208,6 +208,50 @@ pub fn system_health() -> String {
     .to_string()
 }
 
+/// Liste embarquée de domaines trackers/ads (sous-ensemble, façon Firefox Focus / GrapheneOS).
+const TRACKERS: &[&str] = &[
+    "doubleclick.net", "googlesyndication.com", "google-analytics.com",
+    "analytics.google.com", "facebook.net", "connect.facebook.net",
+    "adservice.google.com", "pagead2.googlesyndication.com", "taboola.com",
+    "outbrain.com", "criteo.com", "hotjar.com", "mixpanel.com", "amplitude.com",
+    "ads.yahoo.com", "analytics.yahoo.com", "scorecardresearch.com", "quantserve.com",
+];
+
+/// Vrai si l'hôte (ou un de ses suffixes) est un domaine tracker connu.
+pub fn is_tracker_domain(host: &str) -> bool {
+    let h = host.to_lowercase();
+    let h = h.strip_prefix("www.").unwrap_or(&h);
+    TRACKERS.iter().any(|t| h == *t || h.ends_with(&format!(".{t}")))
+}
+
+/// Filtre une liste d'URLs : renvoie le JSON des trackers détectés (pour le compteur du navigateur).
+pub fn filter_trackers_json(urls_json: &str) -> Result<String, String> {
+    let urls: Vec<String> =
+        serde_json::from_str(urls_json).map_err(|e| format!("urls invalides: {e}"))?;
+    let found: Vec<&String> = urls
+        .iter()
+        .filter(|u| {
+            let host = url::Url::parse(u)
+                .ok()
+                .and_then(|parsed| parsed.host_str().map(|s| s.to_string()))
+                .unwrap_or_default();
+            is_tracker_domain(&host)
+        })
+        .collect();
+    serde_json::to_string(&found).map_err(|e| e.to_string())
+}
+
+/// JNI : vrai si l'hôte est un tracker (filtrage navigateur, côté natif rapide).
+#[no_mangle]
+pub extern "system" fn Java_org_grulphone_grulphone_GrulCoreBridge_nativeIsTracker(
+    mut env: JNIEnv,
+    _class: JClass,
+    host: JString,
+) -> jni::sys::jboolean {
+    let h: String = env.get_string(&host).map(|s| s.into()).unwrap_or_default();
+    if is_tracker_domain(&h) { 1 } else { 0 }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,6 +276,15 @@ mod tests {
     fn score_caps_at_100() {
         let perms: Vec<String> = DANGEROUS.iter().map(|s| s.to_string()).collect();
         assert_eq!(score_app(&perms), 100);
+    }
+
+    #[test]
+    fn tracker_detection() {
+        assert!(is_tracker_domain("ads.doubleclick.net"));
+        assert!(is_tracker_domain("www.google-analytics.com"));
+        assert!(is_tracker_domain("connect.facebook.net"));
+        assert!(!is_tracker_domain("debian.org"));
+        assert!(!is_tracker_domain("example.com"));
     }
 
     #[test]

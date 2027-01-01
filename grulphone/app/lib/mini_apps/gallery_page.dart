@@ -1,15 +1,16 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 
-/// Galerie embarquée, pensée pour être aussi fluide que Google Photos /
-/// Apple Photos tout en restant légère :
-/// - scroll infini paginé (charge par pages de 60, tri date décroissante) ;
-/// - miniatures avec cacheWidth borné (limite la RAM) + gaplessPlayback ;
-/// - photos ET vidéos (badge ▶) ;
-/// - plein écran avec Hero + zoom (InteractiveViewer).
+/// Galerie embarquée, optimisée façon Google Photos / Apple Photos :
+/// - provider d'images natif (photo_manager_image_provider) : décodage matériel
+///   + cache mémoire géré par le framework, bien plus rapide que Image.memory ;
+/// - scroll infini paginé (60/page), tri date décroissante ;
+/// - sélecteur d'albums + pull-to-refresh ;
+/// - photos ET vidéos (badge ▶ + durée) ;
+/// - plein écran avec Hero + zoom (InteractiveViewer) ;
+/// - libération du cache à la fermeture.
 class GalleryPage extends StatefulWidget {
   const GalleryPage({super.key});
 
@@ -20,6 +21,7 @@ class GalleryPage extends StatefulWidget {
 class _GalleryPageState extends State<GalleryPage> {
   static const _pageSize = 60;
 
+  List<AssetPathEntity> _albums = [];
   AssetPathEntity? _album;
   final List<AssetEntity> _items = [];
   bool _loading = true;
@@ -37,6 +39,7 @@ class _GalleryPageState extends State<GalleryPage> {
   @override
   void dispose() {
     _scroll.dispose();
+    PhotoManager.clearFileCache(); // libère le cache à la fermeture
     super.dispose();
   }
 
@@ -56,7 +59,7 @@ class _GalleryPageState extends State<GalleryPage> {
     }
     final albums = await PhotoManager.getAssetPathList(
       type: RequestType.common, // photos + vidéos
-      onlyAll: true,
+      onlyAll: false,
       filterOption: FilterOptionGroup(
         orders: const [OrderOption(type: OrderOptionType.createDate, asc: false)],
       ),
@@ -67,7 +70,8 @@ class _GalleryPageState extends State<GalleryPage> {
       }
       return;
     }
-    _album = albums.first;
+    _albums = albums;
+    _album = albums.firstWhere((a) => a.isAll, orElse: () => albums.first);
     await _loadMore(first: true);
   }
 
@@ -93,31 +97,57 @@ class _GalleryPageState extends State<GalleryPage> {
     }
   }
 
+  Future<void> _switchAlbum(AssetPathEntity album) async {
+    setState(() {
+      _album = album;
+      _loading = true;
+      _hasMore = true;
+    });
+    await _loadMore(first: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Galerie (${_items.length})')),
+      appBar: AppBar(
+        title: Text('Galerie (${_items.length})'),
+        actions: [
+          if (_albums.length > 1)
+            PopupMenuButton<AssetPathEntity>(
+              icon: const Icon(Icons.photo_album),
+              onSelected: _switchAlbum,
+              itemBuilder: (_) => _albums
+                  .map((a) => PopupMenuItem(value: a, child: Text(a.name)))
+                  .toList(),
+            ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-              ? const Center(child: Text('Aucune photo ni vidéo trouvée'))
-              : GridView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(3),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 3,
-                    crossAxisSpacing: 3,
-                  ),
-                  itemCount: _items.length + (_hasMore ? 1 : 0),
-                  itemBuilder: (context, i) {
-                    if (i == _items.length) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final a = _items[i];
-                    return _Thumb(asset: a);
-                  },
-                ),
+          : RefreshIndicator(
+              onRefresh: () async {
+                setState(() => _hasMore = true);
+                await _loadMore(first: true);
+              },
+              child: _items.isEmpty
+                  ? const Center(child: Text('Aucune photo ni vidéo trouvée'))
+                  : GridView.builder(
+                      controller: _scroll,
+                      padding: const EdgeInsets.all(3),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 3,
+                        crossAxisSpacing: 3,
+                      ),
+                      itemCount: _items.length + (_hasMore ? 1 : 0),
+                      itemBuilder: (context, i) {
+                        if (i == _items.length) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+                        return _Thumb(asset: _items[i]);
+                      },
+                    ),
+            ),
     );
   }
 }
@@ -133,37 +163,47 @@ class _Thumb extends StatelessWidget {
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => _FullPage(asset: asset),
       )),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          FutureBuilder<Uint8List?>(
-            future: asset.thumbnailDataWithSize(const ThumbnailSize(300, 300)),
-            builder: (context, snap) {
-              if (snap.data == null) {
-                return Container(color: Theme.of(context).colorScheme.surfaceContainerHighest);
-              }
-              // cacheWidth borné : la galerie reste légère en RAM
-              return Image.memory(
-                snap.data!,
-                fit: BoxFit.cover,
-                cacheWidth: 300,
-                gaplessPlayback: true,
-              );
-            },
-          ),
-          if (asset.type == AssetType.video)
-            const Center(child: Icon(Icons.play_circle_fill, color: Colors.white, size: 36)),
-          Positioned(
-            left: 4,
-            bottom: 2,
-            child: Text(
-              DateFormat('dd/MM/yyyy').format(asset.createDateTime),
-              style: const TextStyle(color: Colors.white, fontSize: 9, shadows: [Shadow(blurRadius: 2)]),
+      child: Hero(
+        tag: asset.id,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image(
+              image: AssetEntityImageProvider(asset, thumbnailSize: const ThumbnailSize(300, 300), isOriginal: false),
+              fit: BoxFit.cover,
+              frameBuilder: (context, child, frame, wasSync) => wasSync
+                  ? child
+                  : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 150), child: child),
             ),
-          ),
-        ],
+            if (asset.type == AssetType.video) ...[
+              const Center(child: Icon(Icons.play_circle_fill, color: Colors.white, size: 36)),
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: Text(
+                  _fmtDuration(asset.duration),
+                  style: const TextStyle(color: Colors.white, fontSize: 10, shadows: [Shadow(blurRadius: 2)]),
+                ),
+              ),
+            ],
+            Positioned(
+              left: 4,
+              bottom: 2,
+              child: Text(
+                DateFormat('dd/MM/yyyy').format(asset.createDateTime),
+                style: const TextStyle(color: Colors.white, fontSize: 9, shadows: [Shadow(blurRadius: 2)]),
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  static String _fmtDuration(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
   }
 }
 
@@ -177,19 +217,16 @@ class _FullPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(DateFormat('dd/MM/yyyy HH:mm').format(asset.createDateTime))),
       body: Center(
-        child: FutureBuilder<Uint8List?>(
-          future: asset.thumbnailDataWithSize(const ThumbnailSize(1440, 1440)),
-          builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) {
-              return const CircularProgressIndicator();
-            }
-            if (snap.data == null) return const Text('Aperçu indisponible');
-            return InteractiveViewer(
-              minScale: 0.5,
-              maxScale: 4,
-              child: Image.memory(snap.data!, fit: BoxFit.contain, cacheWidth: 1440),
-            );
-          },
+        child: Hero(
+          tag: asset.id,
+          child: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 4,
+            child: Image(
+              image: AssetEntityImageProvider(asset, thumbnailSize: const ThumbnailSize(1440, 1440), isOriginal: false),
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
       ),
     );

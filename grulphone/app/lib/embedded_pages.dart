@@ -40,10 +40,10 @@ Future<void> openAgenda(BuildContext context) => openProjectApp(
       repo: 'https://github.com/yglsan2/Kdenza',
     );
 
-/// Tuile Radio-réveil — RadioR-veil.
-Future<void> openRadioReveil(BuildContext context) => openProjectApp(
+/// Tuile Radio-réveil — Alarm.
+Future<void> openAlarm(BuildContext context) => openProjectApp(
       context,
       package: radioPackage,
-      name: 'RadioR-veil (radio-réveil)',
-      repo: 'https://github.com/yglsan2/RadioR-veil',
+      name: 'Alarm (radio-réveil)',
+      repo: 'https://github.com/yglsan2/Alarm',
     );

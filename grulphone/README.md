@@ -18,7 +18,7 @@ grulphone/
 ├── core-rs/        Cœur Rust (cdylib "grulcore", JNI) : RNG sûr, SHA-256,
 │                   audit de permissions, règles de pare-feu — hors thread UI
 ├── core-go/        Orchestration Go (grulphone-doctor, façon `grul doctor`)
-└── vendor/         Sous-modules : Kdenza (agenda) et RadioR-veil (radio-réveil)
+└── vendor/         Sous-modules : Kdenza (agenda) et Alarm (radio-réveil)
 ```
 
 - **Kotlin natif** liste et lance les apps installées via `PackageManager`
@@ -33,7 +33,7 @@ grulphone/
 - **Lanceur HOME** : Grulphone peut remplacer l'écran d'accueil Android.
 - **Écran d'accueil rapide** : horloge, date, tuiles Radio-réveil / Agenda / Apps / Sécurité.
 - **Tiroir d'apps** : toutes les apps Android installées, recherchables, lançables d'un tap.
-- **Kdenza** (agenda / liste de courses) et **RadioR-veil** (radio-réveil) embarqués **en source**
+- **Kdenza** (agenda / liste de courses) et **Alarm** (radio-réveil) embarqués **en source**
   dans `vendor/` (sous-modules Git, façon Mobian) et ouverts d'un tap depuis les tuiles
   (elles se lancent si leurs APK sont installés, sinon la tuile indique le dépôt source).
 - **Centre sécurité** :
@@ -51,7 +51,7 @@ mini-app embarquée ; les deux s'inspirent de projets libres existants :
 | Téléphone / Contacts / Messages | Google Téléphone, Contacts, **Google Messages** (SMS/MMS compatibles) | intent `tel:` / `sms:` | LineageOS Dialer & Messaging (AOSP) |
 | Photos / vidéos | Google Photos, caméra constructeur | intent média | SimpleMobileTools Gallery (F-Droid) |
 | Tâches / agenda | **Kdenza** (sous-module `vendor/`) | — | Kdenza (projet embarqué, façon Mobian) |
-| Réveil / Radio | **RadioR-veil** (sous-module), horloge système | — | RadioR-veil embarqué |
+| Réveil / Radio | **Alarm** (ex-Alarm, sous-module), horloge système | — | Alarm embarqué |
 | GPS / cartes | Google Maps, **Organic Maps** | intent `geo:` | Organic Maps (MPL), OsmAnd |
 | Météo | Météo Google, **Geometric Weather** | `WeatherPage` (API **Open-Meteo**, sans clé) | Geometric Weather (GPL), Open-Meteo |
 | Calculatrice | Google Calculatrice | `CalculatorPage` | SimpleMobileTools Calculator |

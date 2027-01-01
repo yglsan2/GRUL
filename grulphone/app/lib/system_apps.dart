@@ -79,7 +79,7 @@ class SystemApps {
       candidatePackages: [
         'com.google.android.deskclock',
         'com.android.deskclock',
-        'com.melophile.smart_wake_radio', // RadioR-veil embarqué
+        'com.melophile.smart_wake_radio', // Alarm embarqué
       ],
     ),
     SystemFunction(
@@ -163,7 +163,7 @@ class SystemApps {
       icon: Icons.radio,
       color: Colors.brown,
       candidatePackages: [
-        'com.melophile.smart_wake_radio', // RadioR-veil : radio web embarquée
+        'com.melophile.smart_wake_radio', // Alarm (ex-RadioR-veil) : radio web embarquée
         'com.android.fm',
         'fm.radio',
       ],

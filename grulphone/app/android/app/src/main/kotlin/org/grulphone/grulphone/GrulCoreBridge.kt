@@ -26,6 +26,7 @@ object GrulCoreBridge {
     private external fun nativeSha256Hex(data: String): String
     private external fun nativeScorePermissions(appsJson: String): String
     private external fun nativeResolveBlockedUids(blockedPackagesJson: String, pmJson: String): String
+    private external fun nativeIsTracker(host: String): Boolean
 
     fun engineInfo(): String {
         return JSONObject()
@@ -76,6 +77,21 @@ object GrulCoreBridge {
                 .put("permissionCount", perms.length()))
         }
         return out.toString()
+    }
+
+    private val trackerDomains = listOf(
+        "doubleclick.net", "googlesyndication.com", "google-analytics.com",
+        "analytics.google.com", "facebook.net", "connect.facebook.net",
+        "adservice.google.com", "taboola.com", "outbrain.com", "criteo.com",
+        "hotjar.com", "mixpanel.com", "amplitude.com", "scorecardresearch.com",
+        "quantserve.com", "ads.yahoo.com"
+    )
+
+    /// Vrai si l'hôte est un tracker connu — filtre navigateur, calculé en Rust quand dispo.
+    fun isTracker(host: String): Boolean {
+        if (nativeLoaded) return nativeIsTracker(host)
+        val h = host.lowercase().removePrefix("www.")
+        return trackerDomains.any { h == it || h.endsWith(".$it") }
     }
 
     /** Convertit les packages bloqués en UID Android (résolution PackageManager passée en JSON). */

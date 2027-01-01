@@ -56,6 +56,23 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        // --- Navigateur embarqué : filtrage des trackers par le cœur Rust ---
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "grulphone/browser")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isTracker" -> {
+                        val url = call.argument<String>("url") ?: ""
+                        val host = try {
+                            java.net.URI(url).host ?: url.substringAfter("://").substringBefore("/")
+                        } catch (e: Exception) {
+                            url
+                        }
+                        result.success(GrulCoreBridge.isTracker(host))
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         // --- Pont vers le cœur Rust (grul-core) : RNG sécurisé, audit rapide, règles pare-feu ---
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, coreChannel)
             .setMethodCallHandler { call, result ->

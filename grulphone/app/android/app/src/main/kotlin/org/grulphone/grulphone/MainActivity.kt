@@ -51,6 +51,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "firewallActive" -> result.success(GrulVpnService.isActive())
                     "blockedPackages" -> result.success(GrulVpnService.blockedPackages())
+                    "deviceStatus" -> result.success(deviceStatus())
                     else -> result.notImplemented()
                 }
             }
@@ -133,6 +134,25 @@ class MainActivity : FlutterActivity() {
             result.put(JSONObject().put("package", pkg).put("permissions", JSONArray(perms)))
         }
         return result.toString()
+    }
+
+    /// Statut appareil pour le pré-vol de l'installation : batterie, stockage, OS.
+    private fun deviceStatus(): String {
+        val ifilter = Intent(Intent.ACTION_BATTERY_CHANGED)
+        val battery = registerReceiver(null, ifilter)
+        val level = battery?.getIntExtra("level", -1) ?: -1
+        val scale = battery?.getIntExtra("scale", 100) ?: 100
+        val batteryPct = if (scale > 0) level * 100 / scale else -1
+        val stat = android.os.StatFs(filesDir.absolutePath)
+        val freeBytes = stat.availableBytes
+        val androidVersion = android.os.Build.VERSION.RELEASE
+        val model = android.os.Build.MODEL
+        return JSONObject()
+            .put("batteryPct", batteryPct)
+            .put("freeStorageBytes", freeBytes)
+            .put("androidVersion", androidVersion)
+            .put("model", model)
+            .toString()
     }
 
     private fun requestVpnPermission(): Boolean {

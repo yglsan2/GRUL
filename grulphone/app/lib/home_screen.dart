@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'apps_drawer.dart';
+import 'live_page.dart';
 import 'os_install_page.dart';
 import 'security_center.dart';
+import 'services/apps_channel.dart';
 import 'system_apps.dart';
 
 /// Écran d'accueil de Grulphone : démarrage immédiat, tout à portée de doigt.
@@ -34,6 +36,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
+    // Pré-chargement du tiroir d'apps en arrière-plan : il s'ouvre instantanément
+    AppsChannel.listApps();
   }
 
   @override
@@ -104,6 +108,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.green,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const SecurityCenterPage()),
+                          ),
+                        ),
+                        _QuickTile(
+                          icon: Icons.play_circle_fill,
+                          label: 'Grulphone Live',
+                          subtitle: '',
+                          color: Colors.orange,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const LivePage()),
                           ),
                         ),
                         _QuickTile(

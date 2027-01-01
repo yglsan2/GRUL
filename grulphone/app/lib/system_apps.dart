@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'mini_apps/browser_page.dart';
 import 'mini_apps/calculator_page.dart';
+import 'mini_apps/gallery_page.dart';
 import 'mini_apps/recorder_page.dart';
 import 'mini_apps/scanner_page.dart';
 import 'mini_apps/share_page.dart';
+import 'mini_apps/video_player_page.dart';
 import 'mini_apps/weather_page.dart';
 import 'services/apps_channel.dart';
 
@@ -91,6 +94,46 @@ class SystemApps {
         'com.google.android.apps.photos', // Galerie Google Photos
         'com.simplemobiletools.gallery.pro',
       ],
+    ),
+    SystemFunction(
+      id: 'gallery',
+      label: 'Galerie',
+      icon: Icons.photo_library,
+      color: Colors.purpleAccent,
+      candidatePackages: [
+        'com.google.android.apps.photos',
+        'com.simplemobiletools.gallery.pro',
+        'com.sec.android.gallery3d',
+      ],
+      fallback: GalleryPage(),
+    ),
+    SystemFunction(
+      id: 'video',
+      label: 'Vidéos',
+      icon: Icons.play_circle,
+      color: Colors.redAccent,
+      // VLC en priorité : lecteur libre, très performant et couvre quasiment tous les formats.
+      // Fallback embarqué : Media3 (ExoPlayer) via video_player — léger, mp4/mkv/webm/…
+      candidatePackages: [
+        'org.videolan.vlc',
+        'org.mpris.cmcc' /* Celluloid (GNOME Videos) */,
+        'com.mxtech.videoplayer.pro',
+        'com.google.android.apps.youtube',
+        'com.android.camera2',
+      ],
+      fallback: VideoPlayerPage(),
+    ),
+    SystemFunction(
+      id: 'browser',
+      label: 'Navigateur',
+      icon: Icons.public,
+      color: Colors.blueAccent,
+      candidatePackages: [
+        'com.android.chrome',
+        'org.mozilla.firefox',
+        'com.brave.browser',
+      ],
+      fallback: BrowserPage(),
     ),
     SystemFunction(
       id: 'tasks',

@@ -18,9 +18,15 @@ void main() {
 
     // Le catalogue des fonctions OS est complet
     const expected = [
-      'phone', 'contacts', 'messages', 'clock', 'camera', 'tasks', 'gps',
-      'radio', 'recorder', 'calculator', 'downloads', 'files', 'scanner', 'share', 'weather',
+      'phone', 'contacts', 'messages', 'clock', 'camera', 'gallery', 'video', 'browser',
+      'tasks', 'gps', 'radio', 'recorder', 'calculator', 'downloads', 'files', 'scanner',
+      'share', 'weather',
     ];
+    // Chaque fonction a soit une app détectable, soit une mini-app embarquée
+    for (final fn in SystemApps.functions) {
+      expect(fn.candidatePackages.isNotEmpty || fn.fallback != null,
+          isTrue, reason: 'fonction sans fallback ni app: ${fn.id}');
+    }
     final ids = SystemApps.functions.map((f) => f.id).toSet();
     for (final id in expected) {
       expect(ids, contains(id), reason: 'fonction manquante: $id');

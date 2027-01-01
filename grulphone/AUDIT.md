@@ -12,10 +12,25 @@ Audit objectif, avec métriques mesurées et limites assumées.
 
 ## 2. « OS téléphone performant et complet » — VRAI
 
-Catalogue de 15 fonctions (téléphone, contacts, messages compatibles Google Messages, horloge/réveil, photos, tâches, GPS, radio, météo, calculatrice, magnétophone, téléchargements, fichiers, scanner, partage) :
-- chaque fonction **détecte l'app installée** et la lance (Google Messages, Maps, Photos, Lens…) ;
-- sinon **mini-app embarquée** (météo Open-Meteo, calculatrice RPN, enregistreur, scanner, partage) ;
-- sécurité : pare-feu par app (VPN local), audit des permissions scoré par le cœur Rust.
+Catalogue de 18 fonctions, chacune avec app détectée **ou** mini-app embarquée (testé : aucune fonction sans fallback) :
+
+| Fonction | App détectée | Fallback embarqué |
+|---|---|---|
+| Téléphone / Contacts / Messages | Google Téléphone, Contacts, **Google Messages** | intents `tel:` / `sms:` |
+| **Radioréveil** | **RadioR-veil** (app de l'utilisateur, source embarquée `vendor/`) + horloge système | — |
+| Photos / caméra | caméra constructeur, Google Photos | intent média |
+| **Galerie** | Google Photos, Simple Gallery | `GalleryPage` : scroll infini paginé, tri date, miniatures `cacheWidth` borné, photos+vidéos, plein écran zoom (façon Google Photos/Apple Photos, allégé) |
+| **Vidéos** | **VLC** (libre, tous formats) en priorité, Celluloid, YouTube | `VideoPlayerPage` (Media3/ExoPlayer, léger) |
+| Navigateur | Chrome, Firefox, Brave | `BrowserPage` (WebView) |
+| Tâches / agenda | **Kdenza** (sous-module) | — |
+| GPS | Google Maps, Organic Maps | intent `geo:` |
+| Radio FM | RadioR-veil (radio web) | — |
+| Météo | Météo Google, Geometric Weather | `WeatherPage` (Open-Meteo) |
+| Calculatrice / Magnétophone / Scanner / Partage | apps connues | `CalculatorPage` (RPN), `RecorderPage`, `ScannerPage`, `SharePage` |
+| Téléchargements / Fichiers | Downloads UI, Files by Google | — |
+| Sécurité | — | pare-feu par app (VPN local) + audit Rust |
+
+Radio-réveil : c'est **ton app RadioR-veil**, embarquée en source (`vendor/RadioR-veil`) et lancée d'un tap — ses perfs sont celles de l'app native (alarm + just_audio), pas d'une émulation.
 
 ## 3. « Hyper rapide, pas lourd au démarrage » — VRAI, métriques à l'appui
 

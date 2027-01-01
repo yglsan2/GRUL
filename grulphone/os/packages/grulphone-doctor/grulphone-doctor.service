@@ -1,0 +1,11 @@
+[Unit]
+Description=Grulphone Doctor (orchestration Go, façon `grul doctor`)
+After=grulcore.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/grulphone-doctor --audit /var/lib/grulphone/audit.json --firewall
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

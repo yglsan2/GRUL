@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'apps_drawer.dart';
+import 'os_install_page.dart';
 import 'security_center.dart';
 import 'system_apps.dart';
 
@@ -103,6 +104,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.green,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const SecurityCenterPage()),
+                          ),
+                        ),
+                        _QuickTile(
+                          icon: Icons.system_update_alt,
+                          label: 'Grulphone OS',
+                          subtitle: '',
+                          color: Colors.deepPurple,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const OsInstallPage()),
                           ),
                         ),
                       ],

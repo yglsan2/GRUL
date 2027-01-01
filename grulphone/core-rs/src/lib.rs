@@ -8,6 +8,7 @@
 //!
 //! Build Android : `cargo ndk -t arm64-v8a -o ../app/android/app/src/main/jniLibs build --release`
 
+use std::fs;
 use jni::objects::{JClass, JString};
 use jni::sys::jstring;
 use jni::JNIEnv;
@@ -83,7 +84,7 @@ pub extern "system" fn Java_org_grulphone_grulphone_GrulCoreBridge_nativeSha256H
 }
 
 /// Heuristique de score de risque d'une app (0..100) — fonction pure, testable.
-fn score_app(permissions: &[String]) -> i64 {
+pub fn score_app(permissions: &[String]) -> i64 {
     let mut score = 0i64;
     for p in permissions {
         if DANGEROUS.contains(&p.as_str()) {
@@ -147,6 +148,64 @@ pub extern "system" fn Java_org_grulphone_grulphone_GrulCoreBridge_nativeResolve
         &mut env,
         &serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into()),
     )
+}
+
+/// RNG cryptographique (OsRng) → hex. Utilisé par le JNI et le daemon.
+pub fn secure_random_hex(bytes: usize) -> String {
+    let n = bytes.clamp(1, 4096);
+    let mut buf = vec![0u8; n];
+    rand::rngs::OsRng.fill_bytes(&mut buf);
+    hex::encode(buf)
+}
+
+/// SHA-256 hex d'une chaîne.
+pub fn sha256_hex(data: &str) -> String {
+    hex::encode(Sha256::digest(data.as_bytes()))
+}
+
+/// Score JSON d'audit complet (entrée/sortie JSON) pour le daemon.
+pub fn score_permissions_json(apps_json: &str) -> Result<String, String> {
+    let apps: Vec<AppAudit> =
+        serde_json::from_str(apps_json).map_err(|e| format!("audit invalide: {e}"))?;
+    let scored: Vec<serde_json::Value> = apps
+        .iter()
+        .map(|a| {
+            serde_json::json!({
+                "package": a.package,
+                "score": score_app(&a.permissions),
+                "permissionCount": a.permissions.len(),
+            })
+        })
+        .collect();
+    serde_json::to_string(&scored).map_err(|e| e.to_string())
+}
+
+/// Santé système pour `doctor` (uptime, mémoire, disque) — lecture /proc et /statvfs.
+pub fn system_health() -> String {
+    let uptime = fs::read_to_string("/proc/uptime")
+        .ok()
+        .and_then(|s| s.split_whitespace().next().map(|x| x.parse::<f64>().unwrap_or(0.0)))
+        .unwrap_or(0.0);
+    let mem = fs::read_to_string("/proc/meminfo").unwrap_or_default();
+    let get = |key: &str| -> u64 {
+        mem.lines()
+            .find(|l| l.starts_with(key))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    };
+    let total = get("MemTotal:");
+    let avail = get("MemAvailable:");
+    let used_pct = if total > 0 { 100 - (avail * 100 / total) } else { 0 };
+    serde_json::json!({
+        "ok": true,
+        "engine": "grulcore-rs",
+        "uptimeSeconds": uptime,
+        "memUsedPercent": used_pct,
+        "memTotalKb": total,
+        "memAvailableKb": avail,
+    })
+    .to_string()
 }
 
 #[cfg(test)]

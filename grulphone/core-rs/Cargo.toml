@@ -6,7 +6,7 @@ description = "Cœur natif Rust de Grulphone : hasard sécurisé, audit de permi
 
 [lib]
 name = "grulcore"
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni = "0.21"

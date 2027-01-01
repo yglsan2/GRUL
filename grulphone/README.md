@@ -41,6 +41,26 @@ grulphone/
   - audit des permissions avec score de risque (Privacy Guard façon LineageOS) ;
   - infos sur le moteur natif actif.
 
+## Réutilisation de projets libres (pas de code réinventé)
+
+Chaque fonction s'appuie d'abord sur une app installée connue, puis sur une
+mini-app embarquée ; les deux s'inspirent de projets libres existants :
+
+| Fonction | Apps détectées | Mini-app embarquée | Projet libre réutilisé / inspiré |
+|---|---|---|---|
+| Téléphone / Contacts / Messages | Google Téléphone, Contacts, **Google Messages** (SMS/MMS compatibles) | intent `tel:` / `sms:` | LineageOS Dialer & Messaging (AOSP) |
+| Photos / vidéos | Google Photos, caméra constructeur | intent média | SimpleMobileTools Gallery (F-Droid) |
+| Tâches / agenda | **Kdenza** (sous-module `vendor/`) | — | Kdenza (projet embarqué, façon Mobian) |
+| Réveil / Radio | **RadioR-veil** (sous-module), horloge système | — | RadioR-veil embarqué |
+| GPS / cartes | Google Maps, **Organic Maps** | intent `geo:` | Organic Maps (MPL), OsmAnd |
+| Météo | Météo Google, **Geometric Weather** | `WeatherPage` (API **Open-Meteo**, sans clé) | Geometric Weather (GPL), Open-Meteo |
+| Calculatrice | Google Calculatrice | `CalculatorPage` | SimpleMobileTools Calculator |
+| Magnétophone | enregistreur constructeur | `RecorderPage` (`record`) | SimpleMobileTools Sound Recorder |
+| Scanner | Google Lens, ZXing | `ScannerPage` (`mobile_scanner`) | ZXing (Apache-2.0) |
+| Partager | — | `SharePage` (`share_plus`) | feuille de partage Android |
+| Téléchargements / Fichiers | Downloads UI, Files by Google | — | AOSP DocumentsUI |
+| Sécurité / pare-feu par app | — | `GrulVpnService` + audit Rust | **GrapheneOS** (toggle réseau par app), **/e/ OS** (tableau privacy), **LineageOS** (Privacy Guard) |
+
 ## Build
 
 ```bash

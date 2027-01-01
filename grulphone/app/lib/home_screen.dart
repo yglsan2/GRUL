@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'apps_drawer.dart';
-import 'embedded_pages.dart';
 import 'security_center.dart';
+import 'system_apps.dart';
 
 /// Écran d'accueil de Grulphone : démarrage immédiat, tout à portée de doigt.
 class HomeScreen extends StatefulWidget {
@@ -73,39 +73,33 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 28),
-                  // Tuiles rapides : les apps embarquées + apps + sécurité
+                  const SizedBox(height: 20),
+                  // Catalogue complet des fonctions d'un OS Android-like :
+                  // chaque tuile lance l'app installée connue, sinon la mini-app embarquée.
                   Expanded(
                     child: GridView.count(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 14,
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
                       children: [
-                        _QuickTile(
-                          icon: Icons.alarm,
-                          label: 'Radio-réveil',
-                          subtitle: 'RadioR-veil embarqué',
-                          color: Colors.deepOrange,
-                          onTap: () => openRadioReveil(context),
-                        ),
-                        _QuickTile(
-                          icon: Icons.calendar_month,
-                          label: 'Agenda',
-                          subtitle: 'Kdenza embarqué',
-                          color: Colors.teal,
-                          onTap: () => openAgenda(context),
-                        ),
+                        ...SystemApps.functions.map((fn) => _QuickTile(
+                              icon: fn.icon,
+                              label: fn.label,
+                              subtitle: '',
+                              color: fn.color,
+                              onTap: () => SystemApps.open(context, fn),
+                            )),
                         _QuickTile(
                           icon: Icons.grid_view_rounded,
                           label: 'Toutes les apps',
-                          subtitle: 'Apps Android installées',
+                          subtitle: '',
                           color: Colors.indigo,
                           onTap: () => setState(() => _drawerOpen = true),
                         ),
                         _QuickTile(
                           icon: Icons.security,
                           label: 'Sécurité',
-                          subtitle: 'Pare-feu, permissions',
+                          subtitle: '',
                           color: Colors.green,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const SecurityCenterPage()),
@@ -178,15 +172,16 @@ class _QuickTile extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.4)),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 34, color: color),
-              const SizedBox(height: 10),
-              Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              Icon(icon, size: 30, color: color),
+              const SizedBox(height: 8),
+              Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              if (subtitle.isNotEmpty)
+                Text(subtitle, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ],
           ),
         ),

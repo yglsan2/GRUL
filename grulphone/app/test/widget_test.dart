@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:grulphone/main.dart';
 import 'package:grulphone/services/apps_channel.dart';
+import 'package:grulphone/system_apps.dart';
 
 void main() {
   testWidgets('Grulphone démarre sur l\'écran d\'accueil avec l\'horloge et les tuiles',
@@ -15,11 +16,17 @@ void main() {
         w is Text && RegExp(r'^\d{2}:\d{2}$').hasMatch(w.data ?? ''));
     expect(clock, findsOneWidget);
 
-    // Les 4 tuiles rapides sont présentes
-    expect(find.text('Radio-réveil'), findsOneWidget);
-    expect(find.text('Agenda'), findsOneWidget);
-    expect(find.text('Toutes les apps'), findsOneWidget);
-    expect(find.text('Sécurité'), findsOneWidget);
+    // Le catalogue des fonctions OS est complet
+    const expected = [
+      'phone', 'contacts', 'messages', 'clock', 'camera', 'tasks', 'gps',
+      'radio', 'recorder', 'calculator', 'downloads', 'files', 'scanner', 'share', 'weather',
+    ];
+    final ids = SystemApps.functions.map((f) => f.id).toSet();
+    for (final id in expected) {
+      expect(ids, contains(id), reason: 'fonction manquante: $id');
+    }
+    // Tuile visible à l'écran (le grid est lazy : seules les premières tuiles sont montées)
+    expect(find.text('Téléphone'), findsOneWidget);
   });
 
   test('InstalledApp se construit depuis le JSON du canal natif', () {

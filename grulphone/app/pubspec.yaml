@@ -19,6 +19,15 @@ dependencies:
   device_info_plus: ^12.2.0
   package_info_plus: ^9.0.0
 
+  # --- Mini-apps embarquées (fallbacks OS complet) ---
+  url_launcher: ^6.3.1
+  share_plus: ^12.0.1
+  mobile_scanner: ^7.1.2
+  record: ^6.2.1
+  path_provider: ^2.1.5
+  http: ^1.2.2
+  geolocator: ^14.0.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
